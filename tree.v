@@ -7,21 +7,130 @@ pub struct TreeNode {
 pub:
 	name   string
 	is_dir bool
-mut:
-	children    []TreeNode
-	child_index map[string]int
+pub mut:
+	children []TreeNode
+}
+
+pub fn scan_project_tree(root string, max_depth int) !TreeNode {
+	if !os.exists(root) || !os.is_dir(root) {
+		return error('invalid root')
+	}
+
+	abs_path := os.abs_path(root)
+	self_path := os.abs_path(os.executable())
+
+	mut root_node := TreeNode{
+		name:   os.base(abs_path)
+		is_dir: true
+	}
+
+	rules := load_ignore_rules(abs_path)
+	populate_tree_node(abs_path, '', 0, max_depth, self_path, rules, mut root_node)
+	return root_node
+}
+
+fn populate_tree_node(dir_path string, rel_path string, depth int, max_depth int, self_path string, rules &IgnoreRules, mut node TreeNode) {
+	if max_depth > 0 && depth >= max_depth {
+		return
+	}
+
+	entries := list_scan_entries(dir_path) or { return }
+	sep := os.path_separator
+	mut children := []TreeNode{cap: entries.len}
+
+	for entry in entries {
+		if entry.kind == .link {
+			continue
+		}
+
+		mut is_dir := entry.kind == .directory
+		if entry.kind == .unknown {
+			full := if dir_path.ends_with(sep) {
+				'${dir_path}${entry.name}'
+			} else {
+				'${dir_path}${sep}${entry.name}'
+			}
+			$if windows {
+				if os.is_link(full) {
+					continue
+				}
+				is_dir = os.is_dir(full)
+			} $else {
+				metadata := os.lstat(full) or { continue }
+				kind := metadata.get_filetype()
+				if kind == .symbolic_link {
+					continue
+				}
+				if kind == .directory {
+					is_dir = true
+				} else if kind != .regular {
+					continue
+				}
+			}
+		}
+
+		if is_dir {
+			if rules.skip_dir(rel_path, entry.name) {
+				continue
+			}
+			children << TreeNode{
+				name:   entry.name
+				is_dir: true
+			}
+			continue
+		}
+
+		if rules.skip_file(rel_path, entry.name, ext_slice(entry.name)) {
+			continue
+		}
+		if dir_path == os.dir(self_path) && entry.name == os.base(self_path) {
+			continue
+		}
+
+		children << TreeNode{
+			name:   entry.name
+			is_dir: false
+		}
+	}
+
+	sort_tree_children(mut children)
+
+	if max_depth <= 0 || depth + 1 < max_depth {
+		for i in 0 .. children.len {
+			if children[i].is_dir {
+				child_full := if dir_path.ends_with(sep) {
+					'${dir_path}${children[i].name}'
+				} else {
+					'${dir_path}${sep}${children[i].name}'
+				}
+				child_rel := if rel_path.len == 0 {
+					children[i].name
+				} else {
+					'${rel_path}/${children[i].name}'
+				}
+				populate_tree_node(child_full, child_rel, depth + 1, max_depth, self_path, rules, mut children[i])
+			}
+		}
+	}
+
+	node.children = children
 }
 
 fn render_tree(tree TreeNode, max_depth int) ! {
 	mut stdout := os.stdout()
 	mut writer := io.new_buffered_writer(writer: stdout, cap: 64 * 1024)!
-	write_tree_line(mut writer, '${tree.name}/')!
+	write_str(mut writer, tree.name)!
+	write_str(mut writer, '/\n')!
 	render_tree_node(&tree, '', 0, max_depth, mut writer)!
 	writer.flush()!
 }
 
-fn write_tree_line(mut writer io.BufferedWriter, line string) ! {
-	writer.write('${line}\n'.bytes())!
+@[inline]
+fn write_str(mut writer io.BufferedWriter, s string) ! {
+	if s.len == 0 {
+		return
+	}
+	writer.write(unsafe { reuse_string_as_data(s) })!
 }
 
 fn render_tree_node(node &TreeNode, prefix string, depth int, max_depth int, mut writer io.BufferedWriter) ! {
@@ -33,44 +142,20 @@ fn render_tree_node(node &TreeNode, prefix string, depth int, max_depth int, mut
 		child := &node.children[i]
 		is_last := i == node.children.len - 1
 		connector := if is_last { '└── ' } else { '├── ' }
-		suffix := if child.is_dir { '/' } else { '' }
 
-		write_tree_line(mut writer, '${prefix}${connector}${child.name}${suffix}')!
+		write_str(mut writer, prefix)!
+		write_str(mut writer, connector)!
+		write_str(mut writer, child.name)!
+		if child.is_dir {
+			write_str(mut writer, '/\n')!
+		} else {
+			write_str(mut writer, '\n')!
+		}
 
-		// Do not allocate a new prefix when recursion cannot produce output.
-		if child.is_dir && child.children.len > 0
-			&& (max_depth <= 0 || depth + 1 < max_depth) {
+		if child.is_dir && child.children.len > 0 && (max_depth <= 0 || depth + 1 < max_depth) {
 			next_prefix := if is_last { '${prefix}    ' } else { '${prefix}│   ' }
 			render_tree_node(child, next_prefix, depth + 1, max_depth, mut writer)!
 		}
-	}
-}
-
-// When only a limited view is needed, avoid allocating hidden descendants.
-// A non-positive max_depth preserves the original unlimited behavior.
-fn build_tree_with_depth(project Project, max_depth int) TreeNode {
-	mut root := TreeNode{
-		name:   project.name
-		is_dir: true
-	}
-
-	for directory in project.directories {
-		add_tree_path_limited(mut root, directory, true, max_depth)
-	}
-
-	for file in project.files {
-		add_tree_path_limited(mut root, file.path, false, max_depth)
-	}
-
-	sort_tree_children_recursive(mut root)
-	return root
-}
-
-fn sort_tree_children_recursive(mut node TreeNode) {
-	sort_tree_children(mut node.children)
-
-	for i in 0 .. node.children.len {
-		sort_tree_children_recursive(mut node.children[i])
 	}
 }
 
@@ -88,43 +173,4 @@ fn sort_tree_children(mut children []TreeNode) {
 			0
 		}
 	})
-}
-
-// Walk path components directly, without allocating an array via split().
-// The index is retrieved in a single map lookup, including when it is zero.
-fn add_tree_path_limited(mut root TreeNode, path string, is_dir bool, max_depth int) {
-	mut current := unsafe { &root }
-	mut start := 0
-	mut depth := 0
-	separator := os.path_separator[0]
-
-	for pos in 0 .. path.len + 1 {
-		if pos < path.len && path[pos] != separator {
-			continue
-		}
-
-		// A limited tree only needs the first max_depth path components.
-		if max_depth > 0 && depth >= max_depth {
-			break
-		}
-
-		name := path[start..pos]
-		has_more := pos < path.len
-		mut idx := 0
-
-		if existing_idx := current.child_index[name] {
-			idx = existing_idx
-		} else {
-			idx = current.children.len
-			current.children << TreeNode{
-				name:   name
-				is_dir: has_more || is_dir
-			}
-			current.child_index[name] = idx
-		}
-
-		current = unsafe { &current.children[idx] }
-		depth++
-		start = pos + 1
-	}
 }

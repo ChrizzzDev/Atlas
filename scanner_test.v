@@ -48,3 +48,7 @@ fn test_scan_keeps_extensionless_files_and_skips_generated_directories() {
 	assert project.files.any(it.path == 'README' && it.size == 13 && it.lines == 1)
 	assert project.files.any(it.path == 'Dockerfile' && it.size == 11 && it.lines == 1)
 }
+
+fn is_ignored_directory(name string) bool {
+	return name in ignored_dirs
+}
