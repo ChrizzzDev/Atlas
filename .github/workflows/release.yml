@@ -3,90 +3,58 @@ name: Release
 on:
   push:
     tags:
-      - "v*.*.*"
+      - 'v*'
 
 permissions:
   contents: write
 
 jobs:
   build:
-    name: Build ${{ matrix.name }}
+    name: Build (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
-
     strategy:
-      fail-fast: false
       matrix:
         include:
-          - name: linux-x86_64
-            os: ubuntu-latest
-            artifact: atlas-linux-x86_64
-
-          - name: windows-x86_64
-            os: windows-latest
-            artifact: atlas-windows-x86_64.exe
-
-          - name: macos-x86_64
-            os: macos-13
-            artifact: atlas-macos-x86_64
-
-          - name: macos-aarch64
-            os: macos-14
-            artifact: atlas-macos-aarch64
+          - os: ubuntu-latest
+            target: linux-x86_64
+            bin: atlas
+          - os: macos-latest
+            target: macos-arm64
+            bin: atlas
+          - os: windows-latest
+            target: windows-x86_64
+            bin: atlas.exe
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
-      - name: Install V
-        uses: vlang/setup-v@v1.7
+      - uses: vlang/setup-v@v1.7
         with:
-          stable: true
+          check-latest: true
 
-      - name: Build
-        shell: bash
+      - name: Build release binary
+        run: v -prod -o ${{ matrix.bin }} .
+
+      - name: Package archive (Unix)
+        if: runner.os != 'Windows'
         run: |
           mkdir -p dist
-          v -prod -o "dist/${{ matrix.artifact }}" .
+          cp ${{ matrix.bin }} LICENSE README.md dist/
+          cp -r langs dist/
+          tar -czf atlas-${{ github.ref_name }}-${{ matrix.target }}.tar.gz -C dist .
 
-      - name: Verify binary
-        shell: bash
+      - name: Package archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          if [ ! -f "dist/${{ matrix.artifact }}" ]; then
-            echo "Binary was not created."
-            exit 1
-          fi
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item ${{ matrix.bin }}, LICENSE, README.md dist/
+          Copy-Item -Recurse langs dist/
+          Compress-Archive -Path dist/* -DestinationPath atlas-${{ github.ref_name }}-${{ matrix.target }}.zip
 
-          ls -lh "dist/${{ matrix.artifact }}"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v6
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
         with:
-          name: ${{ matrix.name }}
-          path: dist/${{ matrix.artifact }}
-
-  release:
-    name: Create GitHub Release
-    needs: build
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v7
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: List release files
-        run: ls -lh dist
-
-      - name: Create release
-        uses: softprops/action-gh-release@v3
-        with:
-          generate_release_notes: true
           files: |
-            dist/atlas-linux-x86_64
-            dist/atlas-windows-x86_64.exe
-            dist/atlas-macos-x86_64
-            dist/atlas-macos-aarch64
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            atlas-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
+            atlas-${{ github.ref_name }}-${{ matrix.target }}.zip

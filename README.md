@@ -5,12 +5,15 @@
 Atlas analyzes a codebase and builds a map of its **structure and composition**, giving developers a quick overview of what a project contains and how it is organized.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-in_development-orange?style=for-the-badge" alt="Status">
-  <img src="https://img.shields.io/badge/version-0.2.1-blue?style=for-the-badge" alt="Version">
-  <img src="https://img.shields.io/badge/language-Vlang-5C6BC0?style=for-the-badge&logo=v&link=google.com" alt="V">
-  <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License">
+  <img src="https://img.shields.io/badge/status-in_development-orange?style=for-the-badge" alt="Status" />
+  <img src="https://img.shields.io/badge/version-0.3.0-blue?style=for-the-badge" alt="Version" />
+  <img src="https://img.shields.io/badge/language-Vlang-5C6BC0?style=for-the-badge&logo=v&link=https://vlang.io" alt="V" />
+  <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License" />
+  <img src="https://img.shields.io/github/actions/workflow/status/ChrizzzDev/Atlas/ci.yml?style=for-the-badge" alt="CI" />
 </p>
 
+
+[![CI](https://github.com/ChrizzzDev/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/ChrizzzDev/Atlas/actions/workflows/ci.yaml)
 ---
 
 ## What is Atlas?
@@ -371,11 +374,11 @@ The project intentionally starts with simple and deterministic analysis before i
 
 ### v0.3 • Dependencies
 
-- [ ] Import detection
-- [ ] Export detection
-- [ ] Internal dependencies
-- [ ] External dependencies
-- [ ] `atlas deps`
+- [x] Import detection
+- [x] Export detection
+- [x] Internal dependencies
+- [x] External dependencies
+- [x] `atlas deps`
 
 ### v0.4 • Symbols
 
