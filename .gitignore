@@ -9,6 +9,8 @@ atlas
 
 # Ignore binary output folders
 bin/
+*.tar.gz
+*.zip
 
 # Ignore common editor/system specific metadata
 .DS_Store
