@@ -1,19 +1,17 @@
 # Atlas
 
-**Atlas is a command-line tool for exploring and understanding software projects.**
+**Atlas is a fast command-line tool for exploring and understanding software projects.**
 
-Atlas analyzes a codebase and builds a map of its **structure and composition**, giving developers a quick overview of what a project contains and how it is organized.
+Atlas analyzes a codebase and builds a map of its **structure, composition, and dependencies**, giving developers a quick overview of what a project contains and how it is put together.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-in_development-orange?style=for-the-badge" alt="Status" />
-  <img src="https://img.shields.io/badge/version-0.3.0-blue?style=for-the-badge" alt="Version" />
-  <img src="https://img.shields.io/badge/language-Vlang-5C6BC0?style=for-the-badge&logo=v&link=https://vlang.io" alt="V" />
-  <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License" />
-  <img src="https://img.shields.io/github/actions/workflow/status/ChrizzzDev/Atlas/ci.yml?style=for-the-badge" alt="CI" />
+  <img src="https://img.shields.io/badge/status-in_development-orange?style=for-the-badge" alt="Status">
+  <img src="https://img.shields.io/badge/version-0.3.0-blue?style=for-the-badge" alt="Version">
+  <a href="https://vlang.io/"><img src="https://img.shields.io/badge/language-Vlang-5C6BC0?style=for-the-badge&logo=v" alt="V"></a>
+  <a href="https://github.com/ChrizzzDev/Atlas/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ChrizzzDev/Atlas/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI"></a>
+  <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License">
 </p>
 
-
-[![CI](https://github.com/ChrizzzDev/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/ChrizzzDev/Atlas/actions/workflows/ci.yaml)
 ---
 
 ## What is Atlas?
@@ -24,20 +22,16 @@ Before changing a project, developers often need to answer simple questions:
 
 * How large is this project?
 * What languages does it use?
-* How many files does it contain?
-* Where is the code located?
+* How many files and lines does it contain?
+* How is the directory hierarchy organized?
+* What internal and external dependencies does each file have?
 * What parts of the project are the largest?
-* How are its components related?
 
-Atlas is designed to answer these questions from the command line.
-
-Give Atlas a project directory:
+Atlas answers these questions directly from the command line.
 
 ```bash
 atlas .
 ```
-
-And it builds a high-level map of the codebase.
 
 ### Example
 
@@ -46,14 +40,14 @@ ATLAS 🗺️
 ────────────────────
 Project      atlas
 Root         /home/ttomer/projects/atlas
-Files        8
+Files        26
 Directories  0
-Size         20.94 KB
-Lines        1 068
+Size         48.20 KB
+Lines        2 140
 
 Languages
-  V      5 files (62.50%)
-  Other  3 files (37.50%)
+  V      21 files (80.77%)
+  Other  5 files (19.23%)
 ```
 
 The goal is simple:
@@ -66,112 +60,75 @@ The goal is simple:
 
 Modern development environments provide powerful tools for working with individual files and symbols.
 
-Atlas approaches the problem from a different direction.
-
-Instead of asking:
-
-> "What does this function do?"
-
-Atlas starts with:
+Atlas approaches the problem from a different direction. Instead of asking *"What does this function do?"*, Atlas starts with:
 
 > **"What is this project made of, and how is it put together?"**
 
-Atlas is not intended to replace:
-
-* IDEs
-* Linters
-* Formatters
-* Static analysis platforms
-* Code review tools
-* Version control systems
-
-It is a lightweight **codebase exploration and intelligence tool**.
+Atlas is not intended to replace IDEs, linters, formatters, or version control systems. It is a lightweight, zero-dependency **codebase exploration and intelligence tool** built for speed.
 
 ---
 
 ## Features
 
-### Current
+### Current (`v0.3.0`)
 
-Atlas `v0.2` currently provides:
-
-* Project discovery
-* File scanning
-* Directory scanning
-* File count
-* Directory count
-* Project size
-* Physical line count
-* Programming language detection
-* Language statistics
-* Human-readable terminal output
-* JSON output
-* Project tree with configurable depth (`atlas tree --depth N`)
-* File type distribution
-* Top-level directory summaries
-* Optional extension statistics (`--extensions`)
+* **Fast project scanning** — Parallel worker pool, Linux `openat`/`read` fast paths, SIMD `memchr` binary detection, and borrow-free 64-bit SWAR line counting
+* **$O(1)$-memory summary mode** — Streams project stats without retaining file lists in RAM
+* **Composition metrics** — File count, directory count, project size, physical line count, programming language breakdown, file type distribution, top-level directory summaries, and optional extension stats (`--extensions`)
+* **Project tree (`atlas tree`)** — Direct-built directory hierarchy with configurable depth (`--depth N`)
+* **Dependency analysis (`atlas deps`)** — Single-pass, chunk-safe import & export detection and internal/external dependency resolution across **V, TypeScript/JavaScript, Go, Python, Rust, C/C++, Java, and C#**
+* **Extensible language specs (`*.atlas`)** — Declarative language definitions (bundled presets for **Kotlin, Swift, PHP**) and per-language `ignore = true` overrides
+* **`.atlasignore` support** — Gitignore-style patterns (`*`, `?`, `[...]`, `**`, `!negation`, directory rules)
+* **Machine-readable output** — `--format json` across `atlas` and `atlas deps`
 
 ### Coming later
 
-Atlas will progressively understand more about the codebase:
-
-* Project structure visualization
-* Import and dependency analysis
-* Symbol detection
-* Functions and classes
-* Internal relationships
-* Dependency graphs
-* Circular dependency detection
-* Codebase hotspots
-* Route detection
-* Machine-readable project information
-* File explanations
-
-The long-term goal is to move from simply **scanning a project** to actually **mapping it**.
+* Symbol detection (`atlas symbols`: functions, classes, structs, constants, methods)
+* Internal dependency graphs (`atlas graph`)
+* Circular dependency detection (`atlas cycles`)
+* Codebase hotspots (`atlas hotspots`)
+* Route detection (`atlas routes`)
+* Structural file explanations (`atlas explain`)
 
 ---
 
-# Installation
+## Performance
 
-Atlas is currently in early development.
+Benchmarked with `hyperfine` (`v -prod .`) against both small projects and the [V compiler repository](https://github.com/vlang/v) (including `thirdparty/` C codebases):
 
-## Requirements
+| Command | Target | Mean Time | Memory |
+| :--- | :--- | ---: | ---: |
+| `atlas .` | Small repo (Atlas) | **2.3 ms** | **4.2 MiB** |
+| `atlas ~/develop/v` | Full V repo scan | **56.4 ms** | **6.5 MiB** |
+| `atlas tree ~/develop/v > /dev/null` | Full V directory tree | **34.9 ms** | **8.9 MiB** |
+| `atlas deps .` | Small repo deps | **3.7 ms** | **4.5 MiB** |
+| `atlas deps ~/develop/v` | V + `thirdparty/` C deps | **~356 ms** | **42.4 MiB** |
 
-You will need:
+---
 
-* [V](https://vlang.io/)
-* Git
+## Installation
 
-Check your V installation:
+### Option 1: Prebuilt Binaries
 
-```bash
-v version
-```
+Download the latest archive for **Linux**, **macOS**, or **Windows** from the [Releases](https://github.com/ChrizzzDev/Atlas/releases) page, extract it, and place `atlas` (and the optional `langs/` presets folder) on your `PATH`.
 
-## Clone the repository
+### Option 2: Build from Source
 
-```bash
-git clone https://github.com/ChrizzzDev/atlas.git
-cd atlas
-```
-
-## Build Atlas
+You will need [V](https://vlang.io/) and Git.
 
 ```bash
-v .
+git clone https://github.com/ChrizzzDev/Atlas.git
+cd Atlas
+v -prod -o atlas .
 ```
 
-This produces the Atlas executable in the project directory.
-
-You can then run:
+Run it:
 
 ```bash
 ./atlas .
 ```
 
-### Development mode
-
-Alternatively, run Atlas directly through V:
+For quick development runs without building a release binary:
 
 ```bash
 v run .
@@ -179,146 +136,134 @@ v run .
 
 ---
 
-# Usage
+## Usage
 
-Atlas works directly from the command line.
-
-## Analyze the current directory
+### Project Summary
 
 ```bash
 atlas .
-```
-
-## Analyze another project
-
-```bash
 atlas /path/to/project
+atlas /path/to/project --extensions
+atlas /path/to/project --format json
 ```
 
-For example:
+### Directory Tree
 
 ```bash
-atlas ~/projects/seyfert
+atlas tree .
+atlas tree --depth 2 /path/to/project
 ```
 
-Atlas will scan the target project and display a summary of its composition.
+### Dependency Analysis (`atlas deps`)
+
+```bash
+atlas deps .
+atlas deps /path/to/project --files --exports
+atlas deps /path/to/project --internal
+atlas deps /path/to/project --external
+atlas deps /path/to/project --format json
+```
+
+Example output:
+
+```text
+ATLAS 🗺️
+────────────────────
+Project   atlas
+Root      /home/ttomer/projects/atlas
+Files     26
+Analyzed  19
+Imports   24
+Internal  0
+External  24
+Exports   36
+
+External Dependencies
+  os       11 files
+  term     3 files
+  runtime  2 files
+  ...
+```
 
 ---
 
-## Output
+## Configuration
 
-Atlas separates its analysis into several pieces of information.
+### `.atlasignore`
 
-### Project information
+Place a `.atlasignore` file in a project root to customize what Atlas skips using gitignore-style rules:
 
-```
-Project      seyfert
-Root         /home/ttomer/projects/seyfert
-Files        416
-Directories  49
-Size         2.59 MB
-Lines        74 144
-```
+```gitignore
+# Ignore generated or vendor folders
+docs/
+*.generated.v
 
-### Languages
-
-```
-Languages
-  TypeScript  311 files (74.76%)
-  Other       103 files (24.76%)
-  JavaScript  2 files (0.48%)
+# Re-include a directory ignored by default
+!bin
 ```
 
-As Atlas evolves, these sections will become increasingly detailed.
+### Custom Language Specs (`*.atlas`)
+
+For languages without a built-in compiled dependency parser—or to ignore a language during `atlas deps`—Atlas loads `*.atlas` spec files in order from:
+
+1. `<atlas_executable_dir>/langs/*.atlas` (bundled presets: `kotlin.atlas`, `swift.atlas`, `php.atlas`)
+2. `~/.config/atlas/langs/*.atlas` (or `$XDG_CONFIG_HOME/atlas/langs/*.atlas`)
+3. `<project_root>/.atlas/langs/*.atlas` (project-local overrides)
+
+Example `kotlin.atlas`:
+
+```ini
+name = Kotlin
+extensions = .kt, .kts
+ignore = false
+
+line_comment = //
+block_comment = /* */
+multiline_quotes = "
+
+package_prefix = package
+import_prefix = import
+import_trim_after =  as 
+match_package_root = true
+export_prefixes = public class, public interface, public object, public fun, class, interface, object, fun
+```
+
+Set `ignore = true` in any `.atlas` spec to skip dependency analysis for those extensions in a project.
 
 ---
 
-# Supported languages
+## Supported Languages
 
-Atlas currently recognizes the following extensions:
+Atlas detects file languages across all extensions in [`languages.v`](languages.v) and supports dependency/export analysis (`atlas deps`) for:
 
-<center>
-  <table>
-    <thead>
-      <tr>
-        <th>Language</th>
-        <th>Extensions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>V</td>
-        <td><code>.v</code></td>
-      </tr>
-      <tr>
-        <td>TypeScript</td>
-        <td><code>.ts</code>, <code>.tsx</code></td>
-      </tr>
-      <tr>
-        <td>JavaScript</td>
-        <td><code>.js</code>, <code>.jsx</code></td>
-      </tr>
-      <tr>
-        <td>Go</td>
-        <td><code>.go</code></td>
-      </tr>
-      <tr>
-        <td>Rust</td>
-        <td><code>.rs</code></td>
-      </tr>
-      <tr>
-        <td>Java</td>
-        <td><code>.java</code></td>
-      </tr>
-      <tr>
-        <td>C#</td>
-        <td><code>.cs</code></td>
-      </tr>
-      <tr>
-        <td>C++</td>
-        <td><code>.cpp</code></td>
-      </tr>
-      <tr>
-        <td>C</td>
-        <td><code>.c</code></td>
-      </tr>
-      <tr>
-        <td>Python</td>
-        <td><code>.py</code></td>
-      </tr>
-      <tr>
-        <td>PHP</td>
-        <td><code>.php</code></td>
-      </tr>
-      <tr>
-        <td>Kotlin</td>
-        <td><code>.kt</code></td>
-      </tr>
-      <tr>
-        <td>Swift</td>
-        <td><code>.swift</code></td>
-      </tr>
-    </tbody>
-  </table>
-</center>
-
-You can check out all the supported languages in by clicking [here](languages.v)
+| Language | Extensions | `atlas deps` Support |
+| :--- | :--- | :--- |
+| V | `.v` | Built-in |
+| TypeScript / JavaScript | `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | Built-in |
+| Go | `.go` | Built-in |
+| Python | `.py` | Built-in |
+| Rust | `.rs` | Built-in |
+| C / C++ | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh` | Built-in |
+| Java | `.java` | Built-in |
+| C# | `.cs` | Built-in |
+| Kotlin | `.kt`, `.kts` | Preset (`langs/kotlin.atlas`) |
+| Swift | `.swift` | Preset (`langs/swift.atlas`) |
+| PHP | `.php` | Preset (`langs/php.atlas`) |
+| Other detected languages | `.html`, `.svelte`, `.css`, `.dart`, `.lua`, `.ps1`, `.zig`, `.hs`, `.ml`, `.rb`, `.sql`, `.asm`, `.wasm`, `.f90`–`.for`, `.txt` | Language stats & file types (extensible via `*.atlas`) |
 
 ---
 
-# Roadmap
+## Roadmap
 
-Atlas is being developed incrementally.
+Atlas is being developed incrementally, starting with deterministic analysis before layering deeper code intelligence.
 
-The project intentionally starts with simple and deterministic analysis before introducing deeper code intelligence.
-
-```
+```text
       ATLAS
         │
         ▼
 ┌───────────────┐
 │     v0.1      │
-│    Explorer   │ 
+│    Explorer   │
 └───────┬───────┘
         │
         ▼
@@ -371,6 +316,7 @@ The project intentionally starts with simple and deterministic analysis before i
 - [x] `atlas tree`
 - [x] File type distribution
 - [x] Better project structure summaries
+- [x] `.atlasignore` support
 
 ### v0.3 • Dependencies
 
@@ -379,6 +325,7 @@ The project intentionally starts with simple and deterministic analysis before i
 - [x] Internal dependencies
 - [x] External dependencies
 - [x] `atlas deps`
+- [x] Extensible `*.atlas` language specifications
 
 ### v0.4 • Symbols
 
@@ -403,14 +350,11 @@ The project intentionally starts with simple and deterministic analysis before i
 
 ### v1.0 • Codebase Intelligence
 
-The first stable release aims to provide a complete high-level representation of a software project.
+The first stable release aims to provide a complete high-level representation of a software project:
 
-Potential commands:
-
-```md
+```text
 atlas .
 atlas tree
-atlas stats
 atlas deps
 atlas symbols
 atlas graph
@@ -422,246 +366,67 @@ atlas explain
 
 ---
 
-# Architecture
-
-Atlas is designed around a pipeline where each stage adds another layer of understanding.
-
-```
-┌──────────────┐
-│  Filesystem  │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│   Scanner    │
-└──────┬───────┘
-       │
-       ▼
-┌───────────────┐
-│ Project Model │
-└──────┬────────┘
-       │
-       ▼
-┌──────────────┐
-│   Analyzers  │
-├──────────────┤
-│ Files        │
-│ Dependencies │
-│ Symbols      │
-│ Graph        │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│    Output    │
-└──────────────┘
-```
-
-This architecture allows Atlas to become more sophisticated without turning the core scanner into a large monolithic system.
-
----
-
-# Project Structure
-
-The current project is intentionally small:
+## Project Structure
 
 ```text
 atlas/
-├── main.v
-├── output.v
-├── project.v
-├── scanner.v
-├── languages.v
-├── v.mod
-├── README.md
-└── ...
+├── main.v               # CLI entry point and subcommands
+├── scanner.v            # Parallel filesystem scanner & SWAR line counter
+├── scanner_linux.c.v    # Linux openat/readdir fast path
+├── ignore.v             # .atlasignore parser and glob matcher
+├── project.v            # Project & streaming summary models
+├── tree.v               # Direct directory tree builder & buffered renderer
+├── deps.v               # Dependency analyzer & parallel worker pool
+├── deps_parsers.v       # Built-in comment/string-aware dependency parsers
+├── deps_langs_extra.v   # C/C++, Java, and C# parsers
+├── deps_resolve.v       # Internal vs. external dependency resolution
+├── lang_spec.v          # Declarative *.atlas language specification loader
+├── languages.v          # Language extension mapping & statistics
+├── file_types.v         # File category classification
+├── extension_stats.v    # Extension aggregation & sorting
+├── statistics.v         # Language statistics helpers
+├── output.v             # Terminal & JSON output formatting
+├── utils.v              # Formatting utilities
+├── constants.v          # Shared CLI constants
+├── langs/               # Bundled *.atlas language presets (Kotlin, Swift, PHP)
+├── *_test.v             # Unit & integration tests
+└── v.mod                # V module definition
 ```
-
-Each component has a focused responsibility.
-
-<table>
-  <thead>
-    <tr>
-      <th>File</th>
-      <th>Responsibility</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>main.v</code></td>
-      <td>CLI entry point</td>
-    </tr>
-    <tr>
-      <td><code>scanner.v</code></td>
-      <td>Filesystem scanning</td>
-    </tr>
-    <tr>
-      <td><code>project.v</code></td>
-      <td>Project data structures</td>
-    </tr>
-    <tr>
-      <td><code>languages.v</code></td>
-      <td>Language detection</td>
-    </tr>
-    <tr>
-      <td><code>output.v</code></td>
-      <td>Terminal output and formatting</td>
-    </tr>
-    <tr>
-      <td><code>v.mod</code></td>
-      <td>V module definition</td>
-    </tr>
-  </tbody>
-</table>
-
-As Atlas grows, the internal architecture will evolve with it.
 
 ---
 
-# Design Philosophy
+## Development
 
-Atlas follows a few principles.
-
-### Useful before intelligent
-
-Atlas should provide useful information without requiring AI, remote services, or external infrastructure.
-
-The first layer of Atlas is therefore: **deterministic, local, and explainable.**
-
-### Progressive understanding
-
-Atlas does not need to understand everything about a codebase immediately.
-
-It starts with:
-
-```text
-Files
-  ↓
-Structure
-  ↓
-Dependencies
-  ↓
-Symbols
-  ↓
-Relationships
-  ↓
-Understanding
-```
-
-Each layer builds on the previous one.
-
-### CLI first
-
-Atlas is designed to work naturally from a terminal.
-* No dashboard.
-* No web server.
-* No database.
-* No account.
-* No unnecessary infrastructure.
-
-Just point it at a project and inspect the result.
-
-### Small core
-
-The project should remain lightweight enough to run comfortably on a developer's machine.
-
-Complexity should be introduced because it provides meaningful information, not simply because it is technically possible.
-
----
-
-# Future: `atlas explain`
-
-One of Atlas's long-term goals is to provide structural explanations of files and components.
-
-For example:
-
-```text
-scanner.v
-────────────────────────────────
-
-Purpose
-  Project filesystem scanner
-
-Language
-  V
-
-Size
-  184 lines
-  4.82 KB
-
-Imports
-  os
-  io
-
-Symbols
-  scan_project()
-  scan_directory()
-  count_lines()
-
-Dependencies
-  project.v
-  languages.v
-
-Used by
-  main.v
-
-Structure
-  3 functions
-  0 structs
-  0 constants
-
-Behavior
-  • Traverses directories recursively
-  • Identifies files and directories
-  • Collects file size and line count
-  • Builds the Project representation
-```
-
-This does not necessarily require an AI model.
-
-Atlas can derive a surprising amount of information from the structure of a program itself.
-
-If local AI capabilities are introduced in the future, they can remain an optional layer rather than becoming a requirement for the core tool.
-
----
-
-# Development
-
-Run Atlas directly from the repository:
+Run tests:
 
 ```bash
-v run .
+v test .
 ```
 
-Build it:
+Format and verify:
 
 ```bash
-v .
+v fmt -w .
+v vet .
 ```
-
-The project is written in **V** and currently keeps its source files in the module root.
 
 ---
 
-# Contributing
+## Contributing
 
-Atlas is currently a personal project in active development.
-
-Contributions, ideas, bug reports, and discussions are welcome as the project matures.
-
-Before submitting a larger change, consider opening an issue to discuss the approach first.
+Contributions, ideas, bug reports, and discussions are welcome! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines.
 
 When contributing, try to keep changes:
 
 * Focused
 * Small
 * Deterministic
-* Easy to understand
+* Fast on large codebases
 * Consistent with Atlas's CLI-first philosophy
 
 ---
 
-# License
+## License
 
 Atlas is released under the **MIT License**.
 
