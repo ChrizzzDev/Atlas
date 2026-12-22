@@ -1,0 +1,13 @@
+name = PHP
+extensions = .php
+ignore = false
+
+line_comment = //
+block_comment = /* */
+multiline_quotes = "'
+
+package_prefix = namespace
+import_prefix = use
+import_trim_after =  as 
+match_package_root = true
+export_prefixes = class, abstract class, final class, interface, trait, enum, function

@@ -1,0 +1,13 @@
+name = Kotlin
+extensions = .kt, .kts
+ignore = false
+
+line_comment = //
+block_comment = /* */
+multiline_quotes = "
+
+package_prefix = package
+import_prefix = import
+import_trim_after =  as
+match_package_root = true
+export_prefixes = public class, public interface, public object, public fun, public enum class, class, interface, object, fun, enum, class

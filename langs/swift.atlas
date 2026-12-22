@@ -1,0 +1,10 @@
+name = Swift
+extensions = .swift
+ignore = false
+
+line_comment = //
+block_comment = /* */
+multiline_quotes = "
+
+import_prefix = import
+export_prefixes = public class, public struct, public enum, public protocol, public func, public actor, open class, open func
