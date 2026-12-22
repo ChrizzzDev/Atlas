@@ -60,7 +60,7 @@ fn test_deps_internal_vs_external_resolution() {
 	matches := report.files.filter(it.path == 'src/app.ts')
 	assert matches.len == 1
 	app_file := matches[0]
-	assert app_file.imports.any(it.kind == .internal && it.target == 'src/utils.ts')
+	assert app_file.imports.any(it.kind == .internal && it.target == 'src/utils.ts'), 'imports=${app_file.imports} files=${report.files.map(it.path)}'
 	assert app_file.imports.any(it.kind == .external && it.target == 'express')
 	assert 'App' in app_file.exports
 }

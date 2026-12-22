@@ -238,6 +238,11 @@ fn scan_deps_dir_generic(full_path string, rel_path string, self_path string, ru
 		}
 
 		file_rel := if rel_path.len == 0 { entry.name } else { '${rel_path}${sep}${entry.name}' }
+
+		if registry.is_ignored(ext_view) {
+			continue
+		}
+
 		mut active_ext := canonical_deps_ext(ext_view)
 		if active_ext.len == 0 {
 			if _ := registry.find_by_ext(ext_view) {
@@ -252,11 +257,8 @@ fn scan_deps_dir_generic(full_path string, rel_path string, self_path string, ru
 			continue
 		}
 
-		if registry.is_ignored(ext_view) {
-			out.files << FileInfo{
-				path: file_rel
-			}
-			continue
+		out.files << FileInfo{
+			path: file_rel
 		}
 	}
 }
